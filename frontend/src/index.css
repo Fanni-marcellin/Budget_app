@@ -1,0 +1,604 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Variables CSS pour les thèmes multiples */
+:root {
+  --color-primary-50: #eff6ff;
+  --color-primary-100: #dbeafe;
+  --color-primary-500: #3b82f6;
+  --color-primary-600: #2563eb;
+  --color-primary-700: #1d4ed8;
+}
+
+/* Thème Bleu (par défaut) */
+.theme-blue {
+  --accent-50: #eff6ff;
+  --accent-100: #dbeafe;
+  --accent-400: #60a5fa; /* Ajout : plus clair que 500 */
+  --accent-500: #3b82f6;
+  --accent-600: #2563eb;
+  --accent-700: #1d4ed8;
+  --accent-900: #1e3a8a;
+}
+
+/* Thème Vert Thème Noir-Violet */
+.theme-green {
+  --accent-50: #f8fafc;
+  --accent-100: #e2e8f0;
+  --accent-400: #8b5cf6; /* Ajout : plus clair */
+  --accent-500: #6b46c1;
+  --accent-600: #553c9a;
+  --accent-700: #4c1d95;
+  --accent-900: #1e1b4b;
+}
+
+/* Thème Rouge & Thème Rose */
+.theme-red {
+  --accent-50: #fdf2f8;
+  --accent-100: #fce7f3;
+  --accent-400: #f472b6; 
+  --accent-500: #ec4899;
+  --accent-600: #db2777;
+  --accent-700: #be185d;
+  --accent-900: #831843;
+}
+
+/* Thème Violet */
+.theme-purple {
+  --accent-50: #faf5ff;
+  --accent-100: #f3e8ff;
+  --accent-400: #c084fc;
+  --accent-500: #a855f7;
+  --accent-600: #9333ea;
+  --accent-700: #7c3aed;
+  --accent-900: #581c87;
+}
+
+/* Thème Orange 
+.theme-orange {
+  --accent-50: #fff7ed;
+  --accent-100: #ffedd5;
+  --accent-400: #fb923c;
+  --accent-500: #f97316;
+  --accent-600: #ea580c;
+  --accent-700: #c2410c;
+  --accent-900: #9a3412;
+}*/
+
+/* Thème Rose Flou (anciennement orange) */
+.theme-orange {
+  --accent-50: #fef7f0;
+  --accent-100: #fdeee5;
+  --accent-400: #f8a5c2;
+  --accent-500: #f472b6;
+  --accent-600: #e879a6;
+  --accent-700: #d6648a;
+  --accent-900: #a53967;
+}
+
+/* Thème Rose */
+.theme-pink {
+  --accent-50: #fdf2f8;
+  --accent-100: #fce7f3;
+  --accent-400: #f472b6;
+  --accent-500: #ec4899;
+  --accent-600: #db2777;
+  --accent-700: #be185d;
+  --accent-900: #831843;
+}
+
+/* Classes utilitaires pour les thèmes */
+.bg-accent-primary {
+  background-color: var(--accent-600);
+}
+.bg-accent-primary:hover {
+  background-color: var(--accent-700);
+}
+.bg-accent-light {
+  background-color: var(--accent-100);
+}
+.bg-accent-light-dark {
+  background-color: var(--accent-900);
+}
+.text-accent {
+  color: var(--accent-600);
+}
+.border-accent {
+  border-color: var(--accent-600);
+}
+.ring-accent {
+  --tw-ring-color: var(--accent-500);
+}
+
+/* Styles pour les éléments interactifs thématisés */
+.btn-themed {
+  background-color: var(--accent-600);
+  color: white;
+  transition: all 0.2s;
+}
+.btn-themed:hover {
+  background-color: var(--accent-700);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+.btn-themed:active {
+  transform: translateY(0);
+}
+
+/* Menu actif dans la sidebar */
+.sidebar-menu-active {
+  background-color: var(--accent-100);
+  color: var(--accent-700);
+  border-left: 3px solid var(--accent-600);
+}
+.dark .sidebar-menu-active {
+  background-color: var(--accent-900);
+  color: var(--accent-100);
+}
+
+/* Et ajoutez cette classe CSS dans votre fichier styles.css : */
+.chevron-themed-btn {
+  background-color: var(--accent-600);
+  color: white;
+}
+.chevron-themed-btn:hover {
+  background-color: var(--accent-700);
+  transform: scale(1.05);
+}
+.chevron-themed-btn:active {
+  background-color: var(--accent-800);
+  transform: scale(0.98);
+}
+
+/* Boutons de pagination thématisés */
+.pagination-btn {
+  color: var(--accent-600);
+  border-color: var(--accent-600);
+  background-color: white;
+  transition: all 0.2s;
+}
+.pagination-btn:hover {
+  background-color: var(--accent-100);
+  border-color: var(--accent-700);
+}
+.pagination-btn-active {
+  background-color: var(--accent-600);
+  color: white;
+  border-color: var(--accent-600);
+}
+.dark .pagination-btn {
+  background-color: #1f2937;
+  color: var(--accent-400);
+}
+.dark .pagination-btn:hover {
+  background-color: var(--accent-900);
+}
+
+/* Boutons chevron pour sidebar */
+.chevron-btn {
+  color: #6b7280;
+  background-color: transparent;
+  transition: all 0.2s;
+}
+.chevron-btn:hover {
+  color: var(--accent-600);
+  background-color: var(--accent-50);
+}
+.dark .chevron-btn:hover {
+  background-color: var(--accent-900);
+}
+
+
+
+
+
+
+/* NOUVEAU : Système de masquage pour les couleurs de thème */
+.theme-color-container {
+  position: relative;
+  overflow: hidden;
+}
+
+.theme-color-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+  opacity: 1;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 2;
+}
+
+.dark .theme-color-overlay {
+  background: linear-gradient(135deg, #374151 0%, #4b5563 100%);
+}
+
+.theme-color-container:hover .theme-color-overlay,
+.theme-color-container.revealed .theme-color-overlay {
+  opacity: 0;
+  transform: translateY(-100%);
+}
+
+.theme-color-preview {
+  position: relative;
+  z-index: 1;
+  transition: transform 0.3s ease;
+}
+
+.theme-color-container:hover .theme-color-preview {
+  transform: scale(1.1);
+}
+
+/* Animation de révélation */
+.theme-reveal-button {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  background: rgba(255, 255, 255, 0.9);
+  border: none;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.dark .theme-reveal-button {
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+}
+
+.theme-color-container:hover .theme-reveal-button {
+  opacity: 1;
+}
+
+/* Indicateur de couleur masquée */
+.theme-masked-indicator {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  background: #6b7280;
+  border-radius: 50%;
+  z-index: 3;
+  opacity: 0.7;
+}
+
+.theme-color-container.revealed .theme-masked-indicator,
+.theme-color-container:hover .theme-masked-indicator {
+  opacity: 0;
+}
+
+
+
+/* Animations fluides */
+.smooth-transition {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Cards avec hover effect */
+.card-hover {
+  transition: all 0.2s ease-in-out;
+}
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+}
+
+/* Toast notifications */
+.toast-success {
+  background-color: #10b981;
+  border-left: 4px solid #059669;
+}
+.toast-error {
+  background-color: #ef4444;
+  border-left: 4px solid #dc2626;
+}
+.toast-warning {
+  background-color: #f59e0b;
+  border-left: 4px solid #d97706;
+}
+.toast-info {
+  background-color: var(--accent-600);
+  border-left: 4px solid var(--accent-700);
+}
+
+/* Loading skeleton avec thème */
+.skeleton {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: loading 1.5s infinite;
+}
+.dark .skeleton {
+  background: linear-gradient(90deg, #374151 25%, #4b5563 50%, #374151 75%);
+}
+
+@keyframes loading {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Responsive design amélioré */
+@media (max-width: 768px) {
+  .sidebar {
+    width: 100%;
+    height: auto;
+    position: relative;
+  }
+
+  .main-content {
+    margin-left: 0;
+  }
+
+  .table-responsive {
+    font-size: 0.875rem;
+  }
+
+  .card {
+    margin: 0.5rem;
+    padding: 1rem;
+  }
+}
+
+/* Dark mode adjustments */
+body {
+  @apply bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white transition-colors duration-200;
+}
+
+/* Focus states améliorés */
+.focus-ring:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-500), 0 0 0 1px var(--accent-600);
+}
+
+/* Scrollbar personnalisée */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-gray-100 dark:bg-gray-800;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--accent-500);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--accent-600);
+}
+
+/* Breadcrumb styling */
+.breadcrumb {
+  @apply flex items-center space-x-2 text-sm text-gray-500 dark:text-gray-400;
+}
+.breadcrumb-active {
+  color: var(--accent-600);
+  font-weight: 500;
+}
+
+/* Status badges */
+.status-pending {
+  @apply bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300;
+}
+.status-approved {
+  @apply bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300;
+}
+.status-rejected {
+  @apply bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300;
+}
+
+/* Modal backdrop avec blur */
+.modal-backdrop {
+  backdrop-filter: blur(4px);
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+/* Form inputs thématisés */
+.input-themed {
+  border-color: #d1d5db;
+  transition: all 0.2s;
+}
+.input-themed:focus {
+  border-color: var(--accent-600);
+  box-shadow: 0 0 0 3px var(--accent-100);
+}
+.dark .input-themed:focus {
+  box-shadow: 0 0 0 3px var(--accent-900);
+}
+
+/* Notification bell animation */
+.notification-bell {
+  position: relative;
+}
+.notification-bell::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  background-color: #ef4444;
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(1.1);
+  }
+}
+
+/* Sidebar transition */
+.sidebar-transition {
+  transition: width 0.3s ease-in-out, margin 0.3s ease-in-out;
+}
+
+/* Table hover effects */
+.table-row:hover {
+  background-color: var(--accent-50);
+}
+.dark .table-row:hover {
+  background-color: var(--accent-900);
+}
+
+/* Sidebar collapsed - menus bien organisés */
+.sidebar-collapsed-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+/* Tooltip pour sidebar réduite */
+.sidebar-tooltip {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-left: 0.5rem;
+  padding: 0.5rem;
+  background-color: #1f2937;
+  color: white;
+  font-size: 0.75rem;
+  border-radius: 0.375rem;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 50;
+  white-space: nowrap;
+  transition: opacity 0.2s;
+}
+
+/* Logo avec dégradé */
+.logo-gradient {
+  background: linear-gradient(135deg, var(--accent-500), var(--accent-700));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Menus de la sidebar - styles personnalisés */
+.sidebar-menu-item {
+  /* Hauteur réduite */
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.sidebar-menu-item:hover {
+  /* Arrière-plan toujours blanc/gris, pas de couleur thématique */
+  background-color: white;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.dark .sidebar-menu-item:hover {
+  background-color: #374151; /* gray-800 */
+}
+
+/* Menu actif */
+.sidebar-menu-active {
+  background-color: white;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  border-left: 4px solid var(--accent-600);
+}
+
+.dark .sidebar-menu-active {
+  background-color: #374151; /* gray-800 */
+}
+
+/* Textes des menus - toujours noir/blanc selon le thème global */
+.sidebar-menu-text {
+  color: #111827 !important; /* gray-900 */
+  font-weight: 700; /* font-bold */
+}
+
+.dark .sidebar-menu-text {
+  color: #ffffff !important;
+  font-weight: 700; /* font-bold */
+}
+
+/* Icônes thématisées */
+.sidebar-menu-icon {
+  color: var(--accent-500);
+  transition: all 0.2s ease-in-out;
+}
+
+.sidebar-menu-icon.active {
+  color: var(--accent-600);
+}
+
+.sidebar-menu-icon:hover {
+  color: var(--accent-700);
+  transform: scale(1.1);
+}
+
+/* Animation plus fluide pour la sidebar */
+.sidebar-transition {
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Logo avec animation */
+.logo-image {
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+}
+
+.logo-image:hover {
+  border-color: var(--accent-300);
+  transform: scale(1.05);
+}
+
+/* Bouton de déconnexion avec effet rouge */
+.logout-btn:hover {
+  background-color: #fef2f2; /* red-50 */
+  color: #dc2626; /* red-600 */
+}
+
+.dark .logout-btn:hover {
+  background-color: rgba(127, 29, 29, 0.2); /* red-900/20 */
+  color: #fca5a5; /* red-400 */
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+@keyframes ripple {
+  from {
+    transform: scale(0);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+.animate-ripple {
+  animation: ripple 0.6s linear;
+}

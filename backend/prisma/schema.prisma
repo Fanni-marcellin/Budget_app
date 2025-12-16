@@ -1,0 +1,274 @@
+//backend/prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+  //output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ADMIN crée compte et se connecte immédiatement (statut ACTIF)
+// USER crée compte et attend validation admin (statut EN_ATTENTE)
+model Utilisateur {
+  id         String      @id @default(uuid())
+  nomComplet String
+  email      String      @unique
+  motDePasse String
+  role       ROLE        @default(USER)
+  statut     USER_STATUS @default(EN_ATTENTE)
+  communeId  String? // Obligatoire pour USER, null pour ADMIN
+  photoUrl   String?
+  telephone  String? // AJOUTÉ
+  commune    Commune?    @relation(fields: [communeId], references: [id])
+
+  // ========================================
+  // NOUVEAUX CHAMPS POUR RESET PASSWORD CODE
+  // ========================================
+  resetCode          String? // Code à 6 chiffres
+  resetCodeExpiresAt DateTime? // Date d'expiration du code
+
+  // ========================================
+  // NOUVEAUX CHAMPS
+  // ========================================
+  activationCode          String? // Code à 6 chiffres pour activation
+  activationCodeExpiresAt DateTime? // Expiration du code
+  isBlocked               Boolean   @default(false) // Pour bloquer/débloquer
+
+  // AJOUT DES CHAMPS MANQUANTS
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  activityLogs ActivityLog[]
+
+  @@map("utilisateur")
+}
+
+model ActivityLog {
+  id          String      @id @default(uuid())
+  userId      String
+  utilisateur Utilisateur @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        String // 'PHOTO_ADDED', 'PHOTO_CHANGED', 'PHOTO_DELETED', 'PASSWORD_CHANGED'
+  description String
+  metadata    Json? // Pour stocker des infos supplémentaires
+  createdAt   DateTime    @default(now())
+
+  @@map("activity_log")
+}
+
+model District {
+  id          String    @id @default(uuid())
+  nomDistrict String
+  communes    Commune[]
+
+  // TIMESTAMPS AJOUTÉS
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("district")
+}
+
+model Commune {
+  id           String        @id @default(uuid())
+  nomCommune   String
+  districtId   String
+  district     District      @relation(fields: [districtId], references: [id], onDelete: Cascade)
+  utilisateurs Utilisateur[]
+  programmes   Programme[]
+  comptes      Compte[]
+  recettes     Recette[]
+  depenses     Depense[]
+
+  // TIMESTAMPS AJOUTÉS
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([nomCommune, districtId]) // Une commune unique par district
+  @@map("commune")
+}
+
+// AJOUTEZ ce modèle après le modèle Programme
+
+model FichePerformance {
+  id              String         @id @default(uuid())
+  unite           UNITE_TYPE     
+  cible           Float
+  realisation     Float
+  ecart           Float          // Calculé automatiquement (realisation - cible)
+  
+  // Relations
+  programmeId     String
+  programme       Programme      @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  
+  // Timestamps
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  @@map("fiche_performance")
+}
+
+
+// Seuls les USER (communes) créent des programmes
+// L'ADMIN les approuve/rejette avec commentaires
+model Programme {
+  id                 String           @id @default(uuid())
+  typeProgramme      TYPE_PROGRAMME
+  objectifGlobal     String?
+  sourceVerification String?
+  indicateur         String?
+  hypothese          String?
+  annee              Int
+  statut             STATUT_PROGRAMME @default(EN_ATTENTE)
+  commentaireAdmin   String? // NOUVEAU CHAMP AJOUTÉ Commentaire de l'admin lors approbation/rejet
+  communeId          String
+  commune            Commune          @relation(fields: [communeId], references: [id], onDelete: Cascade)
+  actions            Action[]
+  fichesPerformance     FichePerformance[]  // ⬅️ AJOUTEZ CETTE LIGNE
+
+  // TIMESTAMPS AJOUTÉS
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([typeProgramme, annee, communeId]) // Un seul programme par type/année/commune
+  @@map("programme")
+}
+
+model Action {
+  id                 String     @id @default(uuid())
+  nomAction          String
+  objectifSpecifique String?
+  indicateur         String?
+  sourceVerification String?
+  hypothese          String?
+  programmeId        String
+  programme          Programme  @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  activites          Activite[]
+
+  // TIMESTAMPS AJOUTÉS
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("action")
+}
+
+model Activite {
+  id                  String    @id @default(uuid())
+  nomActivite         String
+  sourceVerification  String?
+  indicateurResultats String?
+  resultatsAttendus   String?
+  annee               Int
+  actionId            String
+  action              Action    @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  // Une activité peut avoir plusieurs dépenses
+  depenses            Depense[]
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@map("activite")
+}
+
+// Table COMPTE - Contient les comptes PARENTS (2 chiffres)
+model Compte {
+  id           String      @id @default(uuid())
+  numero       Int // 10, 22, 45, 80 (2 chiffres obligatoires)
+  nomCategorie String // "Fournitures", "Technologie", etc.
+  typeCompte   TYPE_COMPTE // RECETTE ou DEPENSE
+  communeId    String
+  commune      Commune     @relation(fields: [communeId], references: [id], onDelete: Cascade)
+  // Relations avec les enfants
+  recettes     Recette[] // Si typeCompte = RECETTE
+  depenses     Depense[] // Si typeCompte = DEPENSE
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([numero, communeId]) // Un numéro peut être identique dans différentes communes
+  @@map("compte")
+}
+
+// Table DEPENSE - Contient les numéros et libellés ENFANTS (3-4 chiffres)
+model Depense {
+  id                  String       @id @default(uuid())
+  numero              Int // 101, 1011, 2201, etc. (3-4 chiffres, commence par le numéro du compte parent)
+  libelle             String // "stylo", "gomme", "Ordinateur portable", etc.
+  compteAdministratif Float
+  budgetPrevisionnel  Float
+  typeSection         TYPE_SECTION
+  annee               Int
+  // Relations
+  communeId           String
+  commune             Commune      @relation(fields: [communeId], references: [id], onDelete: Cascade)
+  compteId            String // Pointe vers le compte parent
+  compte              Compte       @relation(fields: [compteId], references: [id], onDelete: Cascade)
+  // Relation OPTIONNELLE avec activité (certaines dépenses ne sont pas liées à une activité)
+  activiteId          String?
+  activite            Activite?    @relation(fields: [activiteId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([numero, annee, communeId]) // Un numéro de dépense peut être identique dans différentes communes
+  @@map("depense")
+}
+
+// Table RECETTE - Contient les numéros et libellés ENFANTS (3-4 chiffres)  
+model Recette {
+  id                  String       @id @default(uuid())
+  numero              Int // 451, 4512, 801, 8025, etc. (3-4 chiffres, commence par le numéro du compte parent)
+  libelle             String // "Taxes foncières spéciales", "Recettes fiscales locales", etc.
+  compteAdministratif Float
+  budget              Float
+  typeSection         TYPE_SECTION
+  annee               Int
+  // Relations
+  communeId           String
+  commune             Commune      @relation(fields: [communeId], references: [id], onDelete: Cascade)
+  compteId            String // Pointe vers le compte parent
+  compte              Compte       @relation(fields: [compteId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([numero, communeId]) // Un numéro de recette peut être identique dans différentes communes
+  @@map("recette")
+}
+
+// ÉNUMÉRATIONS
+enum ROLE {
+  ADMIN // Un seul admin, gère tout
+  USER // Plusieurs communes, chacune gère ses programmes
+}
+
+enum USER_STATUS {
+  EN_ATTENTE
+  ACTIF
+  REJETE
+}
+
+enum TYPE_PROGRAMME {
+  ADMINISTRATION_COORDINATION
+  DEVELOPPEMENT_ECONOMIE_SOCIAL
+  SANTE
+}
+
+enum STATUT_PROGRAMME {
+  EN_ATTENTE
+  APPROUVE
+  REJETE
+}
+
+enum TYPE_COMPTE {
+  RECETTE
+  DEPENSE
+}
+
+enum TYPE_SECTION {
+  FONCTIONNEMENT
+  INVESTISSEMENT
+}
+// AJOUTEZ cette énumération à la fin du fichier
+
+enum UNITE_TYPE {
+  NOMBRE
+  POURCENTAGE
+}

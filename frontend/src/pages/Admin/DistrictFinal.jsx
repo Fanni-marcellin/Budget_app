@@ -1,0 +1,787 @@
+import React, { useState, useContext, useMemo } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import axios from 'axios';
+import { Plus, Edit, Trash2, X } from 'lucide-react';
+import Table from '../../components/UI/Table';
+import Button from '../../components/UI/Button';
+import Pagination from '../../components/UI/Pagination';
+import { AuthContext } from '../../context/AuthContext';
+import { toast } from 'react-toastify';
+
+// Composant Icône de poubelle animée
+const AnimatedTrashIcon = () => {
+  const [isVisible, setIsVisible] = useState(false);
+  
+  React.useEffect(() => {
+    setIsVisible(true);
+  }, []);
+
+  return (
+    <div className="flex justify-center mb-6">
+        <svg
+          width="150"
+          height="150" 
+          viewBox="0 0 48 48"
+          className="w-20 h-20"
+        >
+          <path
+            className={`fill-orange-400 transition-all duration-500 ${
+              isVisible ? 'opacity-100' : 'opacity-0'
+            }`}
+            style={{ 
+              strokeDasharray: 100,
+              strokeDashoffset: isVisible ? 0 : 100,
+              transition: 'stroke-dashoffset 0.5s ease-in-out'
+            }}
+            d="M24 21.3L12.7 10L26 1.7L38.3 10z"
+          />
+          <path
+            className={`fill-orange-300 transition-all duration-1000 delay-200 ${
+              isVisible ? 'opacity-100' : 'opacity-0'
+            }`}
+            style={{ 
+              strokeDasharray: 100,
+              strokeDashoffset: isVisible ? 0 : 100,
+              transition: 'stroke-dashoffset 1s ease-in-out 0.2s'
+            }}
+            d="M24 21.3L12.7 10L17 4.7L38.3 10z"
+          />
+          <path
+            className={`fill-purple-400 transition-all duration-1500 delay-500 ${
+              isVisible ? 'opacity-100' : 'opacity-0'
+            }`}
+            style={{ 
+              strokeDasharray: 150,
+              strokeDashoffset: isVisible ? 0 : 150,
+              transition: 'stroke-dashoffset 1.5s ease-in-out 0.5s'
+            }}
+            d="M30.6 44H17.4c-2 0-3.7-1.4-4-3.4L9 11h30l-4.5 29.6c-.3 2-2 3.4-3.9 3.4z"
+          />
+          <path
+            className={`fill-purple-600 transition-all duration-2000 delay-700 ${
+              isVisible ? 'opacity-100' : 'opacity-0'
+            }`}
+            style={{ 
+              strokeDasharray: 100,
+              strokeDashoffset: isVisible ? 0 : 100,
+              transition: 'stroke-dashoffset 2s ease-in-out 0.7s'
+            }}
+            d="M38 13H10c-1.1 0-2-.9-2-2s.9-2 2-2h28c1.1 0 2 .9 2 2s-.9 2-2 2z"
+          />
+        </svg>
+    </div>
+  );
+};
+
+// Composant Icône de succès animée
+const AnimatedSuccessIcon = () => {
+  const [isVisible, setIsVisible] = useState(false);
+  
+  React.useEffect(() => {
+    setIsVisible(true);
+  }, []);
+
+  return (
+    <div className="flex justify-center mb-6">
+      <svg
+        width="200"
+        height="200"
+        viewBox="0 0 24 24"
+        className="w-24 h-24"
+      >
+        <path
+          className={`fill-green-600 transition-all duration-300 delay-200 ${
+            isVisible ? 'opacity-100' : 'opacity-0'
+          }`}
+          style={{ 
+            strokeDasharray: 50,
+            strokeDashoffset: isVisible ? 0 : 50,
+            transition: 'stroke-dashoffset 0.3s ease-in-out 0.2s'
+          }}
+          d="m9.55 18l-5.7-5.7l1.425-1.425L9.55 15.15l9.175-9.175L20.15 7.4L9.55 18Z"
+        />
+      </svg>
+    </div>
+  );
+};
+
+// Composant Loader 3D
+const Loader3D = () => {
+  return (
+    <div className="flex items-center justify-center">
+      <div className="relative" style={{ transform: 'scale(2)' }}>
+        <div className="w-10 h-12 relative">
+          {[1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className="absolute"
+              style={{
+                left: '10px',
+                opacity: 0,
+                animation: `loader-${i % 2 === 1 ? 'left' : 'right'} 4s infinite`,
+                animationDelay: `${(i - 1) * 1}s`
+              }}
+            >
+              <div 
+                className="absolute bg-blue-600"
+                style={{
+                  width: '19px',
+                  height: '5px',
+                  transform: 'skew(0deg, -25deg)',
+                  top: '14px',
+                  left: '10px'
+                }}
+              />
+              <div 
+                className="absolute bg-blue-500"
+                style={{
+                  width: '19px', 
+                  height: '5px',
+                  transform: 'skew(0deg, 25deg)',
+                  top: '14px',
+                  left: '-9px'
+                }}
+              />
+              <div 
+                className="absolute bg-blue-400"
+                style={{
+                  width: '20px',
+                  height: '20px',
+                  transform: 'rotate(45deg) skew(-20deg, -20deg)'
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Modal de suppression
+const DeleteModal = ({ 
+  isOpen, 
+  onClose, 
+  onConfirm, 
+  loading = false,
+  success = false,
+  title = "Voulez vous vraiment supprimer cet district ?"
+}) => {
+  const [showContent, setShowContent] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
+
+  React.useEffect(() => {
+    if (isOpen) {
+      setIsClosing(false);
+      setTimeout(() => setShowContent(true), 300);
+    } else {
+      setShowContent(false);
+    }
+  }, [isOpen]);
+
+  const handleClose = () => {
+    setIsClosing(true);
+    setShowContent(false);
+    setTimeout(() => {
+      onClose();
+      setIsClosing(false);
+    }, 300);
+  };
+
+  if (!isOpen && !isClosing) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div 
+        className={`absolute inset-0 bg-black transition-opacity duration-300 ${
+          isOpen && !isClosing ? 'opacity-50' : 'opacity-0'
+        }`}
+        onClick={handleClose}
+      />
+      
+      <div 
+        className={`
+          relative bg-white dark:bg-gray-800 rounded-2xl p-8 max-w-md w-full mx-4
+          transform transition-all duration-500 ease-out
+          ${isOpen && !isClosing 
+            ? 'scale-100 rotate-0 opacity-100' 
+            : 'scale-75 rotate-12 opacity-0'
+          }
+        `}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {loading ? (
+          <div className="text-center py-8">
+            <div className={`transform transition-all duration-700 delay-200 ${
+              showContent ? 'translate-x-0 opacity-100' : '-translate-x-full opacity-0'
+            }`}>
+              <Loader3D />
+              <p className="mt-6 text-gray-600 dark:text-gray-300 text-lg font-medium">
+                Suppression en cours...
+              </p>
+            </div>
+          </div>
+        ) : success ? (
+          <div className="text-center py-8">
+            <div className={`transform transition-all duration-700 delay-200 ${
+              showContent ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0'
+            }`}>
+              <AnimatedSuccessIcon />
+              <p className="mt-4 text-green-600 text-xl font-medium">
+                Suppression effectuée
+              </p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <AnimatedTrashIcon />
+            
+            <h3 className={`
+              text-xl font-bold text-center text-gray-900 dark:text-white mb-4
+              transform transition-all duration-500 delay-300
+              ${showContent ? 'translate-x-0 opacity-100' : '-translate-x-full opacity-0'}
+            `}>
+              {title}
+            </h3>
+
+            <div className={`
+              flex gap-4 justify-center mt-8
+              transform transition-all duration-600 delay-500
+              ${showContent ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}
+            `}>
+              <button
+                onClick={onConfirm}
+                className="px-8 py-3 bg-red-500 hover:bg-red-600 text-white rounded-lg font-medium
+                         transform transition-all duration-200 hover:scale-105 active:scale-95
+                         shadow-lg hover:shadow-xl"
+              >
+                Supprimer
+              </button>
+              <button
+                onClick={handleClose}
+                className="px-8 py-3 bg-gray-600 hover:bg-gray-700 text-white rounded-lg font-medium
+                         transform transition-all duration-200 hover:scale-105 active:scale-95
+                         shadow-lg hover:shadow-xl"
+              >
+                Annuler
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Modal principal
+const Modal = ({ 
+  isOpen, 
+  onClose, 
+  title = '', 
+  children, 
+  loading = false,
+  success = false
+}) => {
+  const [showContent, setShowContent] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
+
+  React.useEffect(() => {
+    if (isOpen) {
+      setIsClosing(false);
+      setTimeout(() => setShowContent(true), 300);
+    } else {
+      setShowContent(false);
+    }
+  }, [isOpen]);
+
+  const handleClose = () => {
+    setIsClosing(true);
+    setShowContent(false);
+    setTimeout(() => {
+      onClose();
+      setIsClosing(false);
+    }, 300);
+  };
+
+  if (!isOpen && !isClosing) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div 
+        className={`absolute inset-0 bg-black transition-opacity duration-500 ${
+          isOpen && !isClosing ? 'opacity-50' : 'opacity-0'
+        }`}
+        onClick={handleClose}
+      />
+      
+      <div className="relative w-full max-w-2xl">
+        <div 
+          className={`
+            bg-white dark:bg-gray-800 rounded-2xl overflow-hidden shadow-2xl
+            transform transition-all duration-700 ease-out
+            ${isOpen && !isClosing 
+              ? 'scale-100 opacity-100 rotate-0' 
+              : 'scale-90 opacity-0 rotate-3'
+            }
+          `}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {loading ? (
+            <div className="p-12 text-center">
+              <div className={`transform transition-all duration-700 delay-200 ${
+                showContent ? 'translate-x-0 opacity-100' : '-translate-x-full opacity-0'
+              }`}>
+                <Loader3D />
+                <p className="mt-6 text-lg text-gray-600 dark:text-gray-300 font-medium">
+                  Mise à jour en cours...
+                </p>
+              </div>
+            </div>
+          ) : success ? (
+            <div className="p-12 text-center">
+              <div className={`transform transition-all duration-700 delay-200 ${
+                showContent ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0'
+              }`}>
+                <AnimatedSuccessIcon />
+                <p className="mt-4 text-green-600 text-xl font-medium">
+                  Mise à jour effectuée
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className={`
+                bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 p-6 text-white
+                transform transition-all duration-600 ease-out
+                ${showContent ? 'translate-x-0' : '-translate-x-full'}
+              `}>
+                <div className="flex justify-between items-center">
+                  <h2 className={`
+                    text-2xl font-bold transform transition-all duration-700 delay-200
+                    ${showContent ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'}
+                  `}>
+                    {title}
+                  </h2>
+                  <button
+                    onClick={handleClose}
+                    className={`
+                      p-2 hover:bg-white/20 rounded-full transition-all duration-200
+                      transform hover:scale-110 active:scale-95
+                      ${showContent ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'}
+                    `}
+                    style={{ transitionDelay: '400ms' }}
+                  >
+                    <X size={24} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-8">
+                <div className={`
+                  transform transition-all duration-700 delay-300 ease-out
+                  ${showContent ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}
+                `}>
+                  {children}
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Notification de succès
+const SuccessNotification = ({ 
+  show, 
+  message, 
+  onClose,
+  type = 'success'
+}) => {
+  const getColorClasses = () => {
+    switch (type) {
+      case 'success':
+        return 'bg-green-500';
+      case 'error':
+        return 'bg-red-500';
+      case 'info':
+        return 'bg-blue-500';
+      default:
+        return 'bg-green-500';
+    }
+  };
+
+  const getIcon = () => {
+    switch (type) {
+      case 'success':
+        return (
+          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+          </svg>
+        );
+      case 'error':
+        return (
+          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+          </svg>
+        );
+      default:
+        return (
+          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+          </svg>
+        );
+    }
+  };
+
+  return (
+    <div className={`
+      fixed top-4 right-4 z-50 ${getColorClasses()} text-white px-6 py-4 rounded-lg shadow-lg
+      flex items-center gap-3 transform transition-all duration-500 max-w-sm
+      ${show ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0'}
+    `}>
+      <div className="bg-white/20 p-1 rounded-full flex-shrink-0">
+        {getIcon()}
+      </div>
+      <span className="font-medium flex-1">{message}</span>
+      <button 
+        onClick={onClose} 
+        className="ml-2 hover:bg-white/20 p-1 rounded transition-colors flex-shrink-0"
+      >
+        <X size={16} />
+      </button>
+    </div>
+  );
+};
+
+const Districts = () => {
+  const { user } = useContext(AuthContext);
+  const queryClient = useQueryClient();
+  
+  // États existants
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [currentDistrict, setCurrentDistrict] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 8;
+  
+  // Nouveaux états
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [showNotification, setShowNotification] = useState(false);
+  const [notificationMessage, setNotificationMessage] = useState('');
+  const [notificationType, setNotificationType] = useState('success');
+
+  // Récupérer les districts
+  const { data: districts, isLoading: dataLoading } = useQuery({
+    queryKey: ['districts'],
+    queryFn: async () => {
+      const response = await axios.get('/api/districts', {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+      });
+      return response.data;
+    }
+  });
+
+  // Calculer les données paginées
+  const paginatedData = useMemo(() => {
+    if (!districts) return { data: [], totalPages: 0, totalItems: 0 };
+
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const paginatedDistricts = districts.slice(startIndex, endIndex);
+    const totalPages = Math.ceil(districts.length / itemsPerPage);
+
+    return {
+      data: paginatedDistricts,
+      totalPages: totalPages,
+      totalItems: districts.length
+    };
+  }, [districts, currentPage, itemsPerPage]);
+
+  // Fonction pour afficher les notifications
+  const showSuccessNotification = (message, type = 'success') => {
+    setNotificationMessage(message);
+    setNotificationType(type);
+    setShowNotification(true);
+    setTimeout(() => setShowNotification(false), 4000);
+  };
+
+  // Créer un district
+  const createMutation = useMutation({
+    mutationFn: (newDistrict) => {
+      setIsLoading(true);
+      return axios.post('/api/districts', newDistrict, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+      });
+    },
+    onSuccess: () => {
+      setTimeout(() => {
+        setIsLoading(false);
+        setShowSuccess(true);
+        setTimeout(() => {
+          setShowSuccess(false);
+          setIsModalOpen(false);
+          queryClient.invalidateQueries(['districts']);
+          showSuccessNotification('District créé avec succès');
+        }, 2000);
+      }, 1500);
+    },
+    onError: (error) => {
+      setTimeout(() => {
+        setIsLoading(false);
+        showSuccessNotification(
+          error.response?.data?.message || 'Erreur lors de la création', 
+          'error'
+        );
+      }, 1000);
+    }
+  });
+
+  // Mettre à jour un district
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => {
+      setIsLoading(true);
+      return axios.put(`/api/districts/${id}`, data, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+      });
+    },
+    onSuccess: () => {
+      setTimeout(() => {
+        setIsLoading(false);
+        setShowSuccess(true);
+        setTimeout(() => {
+          setShowSuccess(false);
+          setIsModalOpen(false);
+          queryClient.invalidateQueries(['districts']);
+          showSuccessNotification('District mis à jour avec succès');
+        }, 2000);
+      }, 1500);
+    },
+    onError: (error) => {
+      setTimeout(() => {
+        setIsLoading(false);
+        showSuccessNotification(
+          error.response?.data?.message || 'Erreur lors de la mise à jour', 
+          'error'
+        );
+      }, 1000);
+    }
+  });
+
+  // Supprimer un district
+  const deleteMutation = useMutation({
+    mutationFn: (id) => {
+      setIsLoading(true);
+      return axios.delete(`/api/districts/${id}`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+      });
+    },
+    onSuccess: () => {
+      setTimeout(() => {
+        setIsLoading(false);
+        setShowSuccess(true);
+        setTimeout(() => {
+          setShowSuccess(false);
+          setIsDeleteModalOpen(false);
+          queryClient.invalidateQueries(['districts']);
+          showSuccessNotification('District supprimé avec succès');
+
+          // Ajuster la page courante si nécessaire après suppression
+          const newTotalItems = (districts?.length || 1) - 1;
+          const newTotalPages = Math.ceil(newTotalItems / itemsPerPage);
+          if (currentPage > newTotalPages && newTotalPages > 0) {
+            setCurrentPage(newTotalPages);
+          }
+        }, 2000);
+      }, 1500);
+    },
+    onError: (error) => {
+      setTimeout(() => {
+        setIsLoading(false);
+        showSuccessNotification(
+          error.response?.data?.message || 'Erreur lors de la suppression', 
+          'error'
+        );
+      }, 1000);
+    }
+  });
+
+  const handleCreate = () => {
+    setCurrentDistrict({ nomDistrict: '' });
+    setIsModalOpen(true);
+  };
+
+  const handleEdit = (district) => {
+    setCurrentDistrict(district);
+    setIsModalOpen(true);
+  };
+
+  const handleDelete = (district) => {
+    setCurrentDistrict(district);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (currentDistrict?.id) {
+      deleteMutation.mutate(currentDistrict.id);
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData.entries());
+
+    if (currentDistrict.id) {
+      updateMutation.mutate({ id: currentDistrict.id, data });
+    } else {
+      createMutation.mutate(data);
+    }
+  };
+
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+  };
+
+  const columns = [
+    { header: 'Nom du District', accessor: 'nomDistrict' },
+  ];
+
+  const actions = [
+    {
+      icon: <Edit size={24} />,
+      className: 'p-2 rounded-full bg-green-500 hover:bg-green-600 text-white flex items-center justify-center transform transition-all duration-200 hover:scale-110', 
+      onClick: handleEdit,
+    },
+    {
+      icon: <Trash2 size={24} />,
+      className: 'p-2 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center transform transition-all duration-200 hover:scale-110',
+      onClick: handleDelete,
+    },
+  ];
+
+  return (
+    <>
+      <style jsx>{`
+        @keyframes loader-left {
+          0% { z-index: 20; opacity: 0; transform: translate(-20px, -6px); }
+          20% { z-index: 10; opacity: 1; transform: translate(0px, 0px); }
+          40% { z-index: 9; transform: translate(0px, 4px); }
+          60% { z-index: 8; transform: translate(0px, 8px); }
+          80% { z-index: 7; opacity: 1; transform: translate(0px, 12px); }
+          100% { z-index: 5; transform: translate(0px, 30px); opacity: 0; }
+        }
+        @keyframes loader-right {
+          0% { z-index: 20; opacity: 0; transform: translate(20px, -6px); }
+          20% { z-index: 10; opacity: 1; transform: translate(0px, 0px); }
+          40% { z-index: 9; transform: translate(0px, 4px); }
+          60% { z-index: 8; transform: translate(0px, 8px); }
+          80% { z-index: 7; opacity: 1; transform: translate(0px, 12px); }
+          100% { z-index: 5; transform: translate(0px, 30px); opacity: 0; }
+        }
+      `}</style>
+      
+      <div className="p-7 mt-1">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-2xl font-bold dark:text-white">Liste des Districts</h1>
+          <Button
+            onClick={handleCreate}
+            className="flex items-center gap-2 w-[200px] bg-primary-600 hover:bg-primary-700 text-white transform transition-all duration-200 hover:scale-105"
+          >
+            <Plus size={24} /> Nouveau District
+          </Button>
+        </div>
+
+        {dataLoading ? (
+          <div className="flex justify-center items-center py-12">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+          </div>
+        ) : (
+          <div>
+            <Table
+              columns={columns}
+              data={paginatedData.data}
+              actions={actions}
+              loading={dataLoading}
+            />
+          </div>
+        )}
+        
+        <Pagination
+          currentPage={currentPage}
+          totalPages={paginatedData.totalPages}
+          onPageChange={handlePageChange}
+          itemsPerPage={itemsPerPage}
+          totalItems={paginatedData.totalItems}
+        />
+
+        {/* Modal principal avec animations */}
+        <Modal 
+          isOpen={isModalOpen} 
+          onClose={() => setIsModalOpen(false)}
+          title={currentDistrict?.id ? 'Modifier le District' : 'Créer un Nouveau District'}
+          loading={isLoading}
+          success={showSuccess}
+        >
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium mb-1 dark:text-gray-300">
+                Nom du District
+              </label>
+              <input
+                type="text"
+                name="nomDistrict"
+                defaultValue={currentDistrict?.nomDistrict}
+                className="w-full p-3 border rounded-lg dark:bg-dark-700 dark:border-gray-600 
+                         focus:ring-2 focus:ring-primary-500 focus:border-transparent
+                         transition-all duration-200"
+                placeholder="Entrez le nom du district"
+                required
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-4">
+              <Button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 
+                         transform transition-all duration-200 hover:scale-105"
+              >
+                Annuler
+              </Button>
+              <Button
+                type="submit"
+                disabled={isLoading}
+                className="bg-primary-600 hover:bg-primary-700 text-white transform transition-all duration-200 hover:scale-105"
+                loading={isLoading}
+              >
+                {currentDistrict?.id ? 'Mettre à jour' : 'Créer'}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+
+        {/* Modal de suppression avec animations */}
+        <DeleteModal
+          isOpen={isDeleteModalOpen}
+          onClose={() => setIsDeleteModalOpen(false)}
+          onConfirm={handleConfirmDelete}
+          loading={isLoading}
+          success={showSuccess}
+          title={`Voulez vous vraiment supprimer le district "${currentDistrict?.nomDistrict}" ?`}
+        />
+
+        {/* Notification de succès/erreur */}
+        <SuccessNotification
+          show={showNotification}
+          message={notificationMessage}
+          type={notificationType}
+          onClose={() => setShowNotification(false)}
+        />
+      </div>
+    </>
+  );
+};
+
+export default Districts;
